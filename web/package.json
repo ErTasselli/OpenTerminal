@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p ${WEB_PORT:-${PORT:-3100}}",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p ${WEB_PORT:-${PORT:-3100}}",
     "lint": "next lint"
   },
   "dependencies": {

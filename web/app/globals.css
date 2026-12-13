@@ -1,44 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #000000;
-  --panel: #0a0a0a;
-  --panel-2: #111111;
-  --border: #262626;
-  --amber: #ff9900;
-  --amber-dim: #b36b00;
-  --up: #00c853;
-  --down: #ff3d3d;
-  --text: #d9d9d9;
-  --text-dim: #808080;
+  --bg: #090b10;
+  --panel: #0f131a;
+  --panel-2: #151a24;
+  --border: #222938;
+  --amber: #f59e0b;
+  --amber-dim: #b45309;
+  --up: #22c55e;
+  --down: #ef4444;
+  --text: #e6ebf2;
+  --text-dim: #8b96a8;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
 html,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
 }
 
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--panel);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: #283142;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--amber-dim);
+  background: #3d4a63;
 }
 
 .terminal-panel {
   background: var(--panel);
   border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -48,10 +63,10 @@ body {
 .panel-title {
   background: var(--panel-2);
   border-bottom: 1px solid var(--border);
-  color: var(--amber);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 3px 8px;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 6px 10px;
   font-size: 11px;
   text-transform: uppercase;
   display: flex;
@@ -78,15 +93,17 @@ body {
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 table.data-table th {
   color: var(--text-dim);
   text-align: right;
-  padding: 2px 6px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--border);
-  font-weight: 400;
+  font-weight: 500;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-size: 10px;
   white-space: nowrap;
   cursor: pointer;
@@ -97,21 +114,25 @@ table.data-table td:first-child {
 }
 table.data-table td {
   text-align: right;
-  padding: 2px 6px;
-  border-bottom: 1px solid #161616;
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(34, 41, 56, 0.55);
   white-space: nowrap;
 }
+table.data-table td:not(:first-child) {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
 table.data-table tbody tr:hover {
-  background: #1a1a1a;
+  background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
 }
 
 .flash-white {
-  border-radius: 2px;
+  border-radius: 4px;
   animation: flash-white-anim 450ms ease-out;
 }
 @keyframes flash-white-anim {
-  0% { background-color: rgba(255, 255, 255, 0.85); }
+  0% { background-color: rgba(255, 255, 255, 0.35); }
   100% { background-color: transparent; }
 }
 
@@ -119,11 +140,13 @@ input,
 select {
   background: var(--panel-2);
   border: 1px solid var(--border);
+  border-radius: 6px;
   color: var(--text);
-  padding: 2px 6px;
-  font-size: 11px;
-  font-family: inherit;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: var(--font-sans);
   outline: none;
+  transition: border-color 120ms ease;
 }
 input:focus,
 select:focus {
@@ -132,22 +155,27 @@ select:focus {
 button.term-btn {
   background: var(--panel-2);
   border: 1px solid var(--border);
+  border-radius: 6px;
   color: var(--text);
-  padding: 2px 8px;
+  padding: 3px 9px;
   font-size: 11px;
-  font-family: inherit;
+  font-weight: 500;
+  font-family: var(--font-sans);
   cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 }
 button.term-btn:hover,
 button.term-btn.active {
   border-color: var(--amber);
   color: var(--amber);
+  background: rgba(245, 158, 11, 0.08);
 }
 
 .react-grid-item.react-grid-placeholder {
   background: var(--amber-dim) !important;
-  opacity: 0.2;
+  border-radius: 8px;
+  opacity: 0.22;
 }
 .react-grid-item > .react-resizable-handle::after {
-  border-color: var(--amber-dim) !important;
+  border-color: #4b5563 !important;
 }

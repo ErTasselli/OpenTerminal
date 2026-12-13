@@ -3,6 +3,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { normalizeSymbol } from "../lib/symbol";
+import {
+  QM_MORNING_LAYOUT,
+  QM_MORNING_WIDGETS,
+  WORKSPACE_PRESETS,
+  type WorkspacePresetId,
+} from "../lib/qm-presets";
 
 export type WidgetType =
   | "quote"
@@ -19,7 +25,9 @@ export type WidgetType =
   | "calendar"
   | "insider"
   | "tv"
-  | "recap";
+  | "recap"
+  | "qm"
+  | "muse";
 
 export type WidgetInstance = {
   id: string;
@@ -32,19 +40,25 @@ export type LayoutItem = { i: string; x: number; y: number; w: number; h: number
 
 type TerminalState = {
   activeSymbol: string;
+  activePreset: WorkspacePresetId;
+  sidebarOpen: boolean;
   widgets: WidgetInstance[];
   layout: LayoutItem[];
   watchlist: string[];
   commandOpen: boolean;
   setActiveSymbol: (s: string) => void;
   setCommandOpen: (open: boolean) => void;
+  setSidebarOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
   addWidget: (type: WidgetType, symbol?: string) => void;
+  toggleWidget: (type: WidgetType) => void;
   removeWidget: (id: string) => void;
   setWidgetSymbol: (id: string, symbol: string) => void;
   toggleLinked: (id: string) => void;
   setLayout: (layout: LayoutItem[]) => void;
   addToWatchlist: (s: string) => void;
   removeFromWatchlist: (s: string) => void;
+  applyPreset: (preset: WorkspacePresetId) => void;
   resetWorkspace: () => void;
 };
 
@@ -80,21 +94,27 @@ const SIZE_BY_TYPE: Record<WidgetType, { w: number; h: number }> = {
   insider: { w: 7, h: 9 },
   tv: { w: 6, h: 11 },
   recap: { w: 5, h: 12 },
+  qm: { w: 6, h: 10 },
+  muse: { w: 4, h: 11 },
 };
 
 export const useTerminal = create<TerminalState>()(
   persist(
     (set) => ({
-      activeSymbol: "AAPL",
-      widgets: DEFAULT_WIDGETS,
-      layout: DEFAULT_LAYOUT,
-      watchlist: ["AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "GOOGL", "META", "SPY"],
+      activeSymbol: "BTC-USD",
+      activePreset: "qm-morning",
+      sidebarOpen: false,
+      widgets: QM_MORNING_WIDGETS,
+      layout: QM_MORNING_LAYOUT,
+      watchlist: ["BTC-USD", "SPY", "QQQ", "GLD", "TLT", "NVDA", "AAPL", "MSFT"],
       commandOpen: false,
       setActiveSymbol: (s) => {
         const sym = normalizeSymbol(s);
         if (sym) set({ activeSymbol: sym });
       },
       setCommandOpen: (open) => set({ commandOpen: open }),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      toggleSidebar: () => set((st) => ({ sidebarOpen: !st.sidebarOpen })),
       addWidget: (type, symbol) =>
         set((st) => {
           const id = `w-${type}-${Date.now()}`;
@@ -102,6 +122,24 @@ export const useTerminal = create<TerminalState>()(
           const maxY = st.layout.reduce((m, l) => Math.max(m, l.y + l.h), 0);
           return {
             widgets: [...st.widgets, { id, type, symbol, linked: !symbol }],
+            layout: [...st.layout, { i: id, x: 0, y: maxY, ...size }],
+          };
+        }),
+      toggleWidget: (type) =>
+        set((st) => {
+          const existing = st.widgets.filter((w) => w.type === type);
+          if (existing.length > 0) {
+            const removeIds = new Set(existing.map((w) => w.id));
+            return {
+              widgets: st.widgets.filter((w) => !removeIds.has(w.id)),
+              layout: st.layout.filter((l) => !removeIds.has(l.i)),
+            };
+          }
+          const id = `w-${type}-${Date.now()}`;
+          const size = SIZE_BY_TYPE[type];
+          const maxY = st.layout.reduce((m, l) => Math.max(m, l.y + l.h), 0);
+          return {
+            widgets: [...st.widgets, { id, type, linked: type === "chart" || type === "quote" || type === "news" }],
             layout: [...st.layout, { i: id, x: 0, y: maxY, ...size }],
           };
         }),
@@ -130,9 +168,25 @@ export const useTerminal = create<TerminalState>()(
         }));
       },
       removeFromWatchlist: (s) => set((st) => ({ watchlist: st.watchlist.filter((x) => x !== s) })),
-      resetWorkspace: () => set({ widgets: DEFAULT_WIDGETS, layout: DEFAULT_LAYOUT }),
+      applyPreset: (preset) => {
+        const cfg = WORKSPACE_PRESETS[preset] ?? WORKSPACE_PRESETS["qm-morning"];
+        set((st) => ({
+          activePreset: cfg.id,
+          widgets: cfg.widgets,
+          layout: cfg.layout,
+          activeSymbol: cfg.activeSymbol ?? st.activeSymbol,
+        }));
+      },
+      resetWorkspace: () =>
+        set((st) => {
+          const cfg = WORKSPACE_PRESETS[st.activePreset] ?? WORKSPACE_PRESETS["qm-morning"];
+          return {
+            widgets: cfg.widgets,
+            layout: cfg.layout,
+          };
+        }),
     }),
-    { name: "openterminal-workspace" }
+    { name: "openterminal-workspace-qm-v2" }
   )
 );
 
