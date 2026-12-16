@@ -3,13 +3,13 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "OpenTerminal",
-  description: "Bloomberg-style financial terminal on free data sources",
+  title: "QM Terminal",
+  description: "Persönliches QM Makro-, Algo- und Research-Desk",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="de">
       <body>
         <Providers>{children}</Providers>
       </body>

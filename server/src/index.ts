@@ -3,6 +3,7 @@ import cors from "cors";
 import { marketRouter } from "./routes/market.js";
 import { portfolioRouter } from "./routes/portfolio.js";
 import { aiRouter } from "./routes/ai.js";
+import { qmRouter } from "./routes/qm.js";
 import { allStats } from "./providers/registry.js";
 import { requireApiKey } from "./auth.js";
 import { rateLimit } from "./rateLimit.js";
@@ -25,7 +26,10 @@ if (process.env.TRUST_PROXY === "1") {
 // this, any website open in the same browser as the terminal could reach a
 // server bound beyond localhost — cors() with no options reflects every
 // origin.
-const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
+const webPort = Number(process.env.WEB_PORT ?? process.env.PORT ?? 3100);
+const webOrigin = process.env.WEB_ORIGIN
+  ? process.env.WEB_ORIGIN.split(",").map((s) => s.trim()).filter(Boolean)
+  : [`http://localhost:${webPort}`, `http://127.0.0.1:${webPort}`];
 app.use(cors({ origin: webOrigin }));
 app.use(express.json());
 
@@ -35,6 +39,7 @@ app.use(express.json());
 // hundreds of outbound calls per request — see getQuotes) fast enough to get
 // this deployment's IP rate-limited or banned by Nasdaq/Yahoo/Stooq/SEC.
 app.use("/api", rateLimit({ windowMs: 60_000, max: 240 }), marketRouter);
+app.use("/api/qm", rateLimit({ windowMs: 60_000, max: 120 }), qmRouter);
 // Portfolio data and the paid AI endpoint require a shared secret; see auth.ts.
 app.use("/api/portfolios", requireApiKey, portfolioRouter);
 app.use(

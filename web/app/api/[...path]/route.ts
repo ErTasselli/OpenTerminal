@@ -4,7 +4,7 @@ import { getApiKey } from "@/lib/api-key";
 // A route handler (rather than next.config.ts rewrites) because rewrites
 // can't attach a header to the proxied request — and the shared API key
 // must never reach the browser, only travel server-to-server.
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const API_URL = process.env.API_URL ?? `http://127.0.0.1:${process.env.API_PORT ?? 4000}`;
 
 async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   const url = `${API_URL}/api/${path.join("/")}${req.nextUrl.search}`;
