@@ -5,6 +5,7 @@ const NAMES: Record<string, string> = {
   BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", SOLUSDT: "Solana", BNBUSDT: "BNB",
   XRPUSDT: "XRP", ADAUSDT: "Cardano", DOGEUSDT: "Dogecoin", AVAXUSDT: "Avalanche",
   DOTUSDT: "Polkadot", LINKUSDT: "Chainlink", LTCUSDT: "Litecoin", MATICUSDT: "Polygon",
+  XNOUSDT: "Nano",
 };
 
 /** Plain tickers (BTC, ETH, ...) this app treats as crypto for routing quotes/history. */
