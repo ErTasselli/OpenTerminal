@@ -30,7 +30,7 @@ describe("GET /crypto/orderbook/:symbol", () => {
   it("accepts a whitelisted symbol (case-insensitive) and proceeds past validation", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ bids: [], asks: [] }) })
+      vi.fn().mockResolvedValue(Response.json({ bids: [], asks: [] }))
     );
     try {
       const handler = getHandler("/crypto/orderbook/:symbol");
@@ -40,6 +40,7 @@ describe("GET /crypto/orderbook/:symbol", () => {
       await handler(req, res, () => {});
 
       expect(res.status).not.toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ bids: [], asks: [] });
     } finally {
       vi.unstubAllGlobals();
     }

@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": ["server", "web"],
   "overrides": {
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "axios": "1.22.0"
   },
   "scripts": {
     "dev": "concurrently -n api,web -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w web\"",

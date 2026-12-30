@@ -1,3 +1,11 @@
+import {
+  MainClient,
+  type CustomFetch,
+  type Kline,
+  type KlineInterval,
+  type OrderBookResponse,
+  type Ticker24hrResponse,
+} from "binance";
 import type { CryptoRow } from "./coingecko.js";
 import type { Quote, Candle } from "./yahoo.js";
 
@@ -10,21 +18,45 @@ const NAMES: Record<string, string> = {
 /** Plain tickers (BTC, ETH, ...) this app treats as crypto for routing quotes/history. */
 export const CRYPTO_SYMBOLS = new Set(Object.keys(NAMES).map((s) => s.replace("USDT", "")));
 
+class BinanceHttpError extends Error {
+  constructor(readonly status: number, url: string) {
+    const parsed = new URL(url);
+    const prefix = parsed.pathname.endsWith("/klines")
+      ? "binance klines"
+      : parsed.pathname.endsWith("/ticker/24hr") && parsed.searchParams.has("symbol")
+        ? "binance ticker"
+        : "binance";
+    super(`${prefix} ${status}`);
+  }
+}
+
+const binanceFetch: CustomFetch = async (url, init) => {
+  const response = await globalThis.fetch(url, init);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new BinanceHttpError(response.status, url);
+  }
+  return response;
+};
+
+// Preserve the previous native transport, which had no SDK timeout.
+const client = new MainClient({ customFetchFn: binanceFetch }, { timeout: 0 });
+
+function isFullTicker(ticker: Ticker24hrResponse): ticker is Extract<Ticker24hrResponse, { priceChange: string }> {
+  return "priceChange" in ticker;
+}
+
 /** Fallback crypto board built from Binance public 24hr tickers (no key required). */
 export async function markets(): Promise<CryptoRow[]> {
   const symbols = Object.keys(NAMES);
-  const url =
-    "https://api.binance.com/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(symbols));
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`binance ${res.status}`);
-  const rows: any[] = await res.json();
+  const rows: Ticker24hrResponse[] = await client.get24hrChangeStatistics({ symbols });
   return rows
     .map((r) => ({
       id: r.symbol,
       symbol: r.symbol.replace("USDT", ""),
       name: NAMES[r.symbol] ?? r.symbol,
       price: +r.lastPrice,
-      changePercent24h: +r.priceChangePercent,
+      changePercent24h: isFullTicker(r) ? +r.priceChangePercent : null,
       marketCap: null,
       volume24h: +r.quoteVolume,
       rank: null,
@@ -34,19 +66,19 @@ export async function markets(): Promise<CryptoRow[]> {
 }
 
 export async function orderBook(symbol: string, limit = 20): Promise<{ bids: [string, string][]; asks: [string, string][] }> {
-  const pair = encodeURIComponent(symbol.toUpperCase() + "USDT");
-  const res = await fetch(`https://api.binance.com/api/v3/depth?symbol=${pair}&limit=${limit}`);
-  if (!res.ok) throw new Error(`binance ${res.status}`);
-  const d = await res.json();
-  return { bids: d.bids ?? [], asks: d.asks ?? [] };
+  const pair = symbol.toUpperCase() + "USDT";
+  const d: OrderBookResponse = await client.getOrderBook({ symbol: pair, limit });
+  return {
+    bids: (d.bids ?? []).map(([price, amount]) => [String(price), String(amount)]),
+    asks: (d.asks ?? []).map(([price, amount]) => [String(price), String(amount)]),
+  };
 }
 
 /** Single-symbol quote so crypto tickers can flow through the same /api/quotes path as stocks. */
 export async function quote(symbol: string): Promise<Quote> {
   const pair = symbol.toUpperCase() + "USDT";
-  const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(pair)}`);
-  if (!res.ok) throw new Error(`binance ticker ${res.status}`);
-  const d = await res.json();
+  const d: Ticker24hrResponse = await client.get24hrChangeStatistics({ symbol: pair, type: "FULL" });
+  if (!isFullTicker(d)) throw new Error("binance ticker returned incomplete statistics");
   return {
     symbol: symbol.toUpperCase(),
     name: NAMES[pair] ?? symbol.toUpperCase(),
@@ -77,7 +109,7 @@ export async function quote(symbol: string): Promise<Quote> {
   };
 }
 
-const RANGE_TO_KLINE: Record<string, { interval: string; limit: number }> = {
+const RANGE_TO_KLINE: Record<string, { interval: KlineInterval; limit: number }> = {
   "1D": { interval: "5m", limit: 288 },
   "5D": { interval: "15m", limit: 480 },
   "1M": { interval: "1h", limit: 720 },
@@ -91,11 +123,7 @@ const RANGE_TO_KLINE: Record<string, { interval: string; limit: number }> = {
 export async function history(symbol: string, rangeKey: string): Promise<Candle[]> {
   const { interval, limit } = RANGE_TO_KLINE[rangeKey] ?? RANGE_TO_KLINE["6M"];
   const pair = symbol.toUpperCase() + "USDT";
-  const res = await fetch(
-    `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(pair)}&interval=${interval}&limit=${limit}`
-  );
-  if (!res.ok) throw new Error(`binance klines ${res.status}`);
-  const rows: any[] = await res.json();
+  const rows: Kline[] = await client.getKlines({ symbol: pair, interval, limit });
   return rows.map((r) => ({
     time: Math.round(r[0] / 1000),
     open: +r[1],
